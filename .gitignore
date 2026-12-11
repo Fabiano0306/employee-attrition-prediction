@@ -1,0 +1,16 @@
+# Dataset (downloaded at runtime, not redistributed — see data/SOURCE.md)
+data/*.csv
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# OS / editors
+.DS_Store
+.vscode/
+.idea/
