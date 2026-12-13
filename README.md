@@ -1,135 +1,82 @@
-# Employee Attrition Prediction
+# Previsão de Turnover (Employee Attrition Prediction)
 
-Predicting which employees are at risk of leaving — and, more importantly,
-understanding **why** — with exploratory analysis and machine learning in Python.
+**[English version](README.en.md)** · Português (Brasil)
+
+Prever quais funcionários correm risco de sair da empresa — e, mais importante, entender **por quê** — com análise exploratória e Machine Learning em Python.
 
 ![Python](https://img.shields.io/badge/Python-3776AB?style=for-the-badge&logo=python&logoColor=white)
 ![pandas](https://img.shields.io/badge/pandas-150458?style=for-the-badge&logo=pandas&logoColor=white)
 ![scikit-learn](https://img.shields.io/badge/scikit--learn-F7931E?style=for-the-badge&logo=scikitlearn&logoColor=white)
 ![Jupyter](https://img.shields.io/badge/Jupyter-F37626?style=for-the-badge&logo=jupyter&logoColor=white)
 
-## Business problem
+## Problema de negócio
 
-Employee turnover is one of HR's most expensive problems: recruiting,
-onboarding and lost productivity typically cost a large fraction of the role's
-annual salary, and the damage compounds when experienced people leave. Most
-companies only react *after* a resignation. This project asks two questions:
+Turnover é um dos problemas mais caros do RH: recrutamento, integração e perda de produtividade custam uma fração grande do salário anual do cargo — e piora quando quem sai é experiente. A maioria das empresas só reage *depois* do pedido de demissão. Este projeto responde duas perguntas:
 
-1. **Who is at risk?** Can we estimate each employee's probability of leaving
-   from HR data (role, pay, tenure, overtime, satisfaction)?
-2. **Why?** Which factors drive attrition, and what can HR actually do about them?
+1. **Quem está em risco?** Dá para estimar a probabilidade de saída de cada funcionário a partir de dados de RH (cargo, salário, tempo de empresa, hora extra, satisfação)?
+2. **Por quê?** Quais fatores puxam o turnover e o que o RH consegue fazer na prática?
 
-Coming from an HR background, I built this project to connect the modeling to
-decisions HR teams can realistically take — workload, onboarding, pay bands and
-retention instruments — not just to maximize a metric.
+Vindo da área de RH/gestão, construí este projeto para conectar o modelo a decisões reais — carga de trabalho, integração, faixas salariais e instrumentos de retenção — e não só maximizar uma métrica.
 
 ## Dataset
 
-**IBM HR Analytics Employee Attrition & Performance** — a **fictional sample
-dataset created by IBM data scientists** (1,470 employees × 35 columns;
-attrition rate **16.1%**). It does not describe real employees of any company.
+**IBM HR Analytics Employee Attrition & Performance** — dataset **fictício criado por cientistas de dados da IBM** (1.470 funcionários × 35 colunas; taxa de turnover de **16,1%**). Não descreve funcionários reais de nenhuma empresa.
 
-- Source: [Kaggle](https://www.kaggle.com/datasets/pavansubhasht/ibm-hr-analytics-attrition-dataset)
-- The CSV is **not redistributed** in this repo; the code downloads it at
-  runtime into `data/` (see [`data/SOURCE.md`](data/SOURCE.md)).
+- Fonte: [Kaggle](https://www.kaggle.com/datasets/pavansubhasht/ibm-hr-analytics-attrition-dataset)
+- O CSV **não é redistribuído** neste repositório; o código baixa em tempo de execução para `data/` (veja [`data/SOURCE.md`](data/SOURCE.md)).
 
-## Key findings (EDA)
+## Principais achados (EDA)
 
-![Attrition by overtime and job role](images/attrition_by_overtime_and_role.png)
+![Turnover por hora extra e cargo](images/attrition_by_overtime_and_role.png)
 
-- **Overtime is the strongest categorical signal:** employees working overtime
-  leave at **30.5%**, roughly **3×** the rate of those who don't (10.4%).
-- **Sales Representatives are the highest-risk role (39.8%)**, followed by
-  Laboratory Technicians (23.9%) and Human Resources staff (23.1%). Research
-  Directors (2.5%) and Managers (4.9%) rarely leave. Sales is the
-  highest-attrition department (20.6% vs. 13.8% in R&D).
-- **The first year is critical:** attrition is **34.9%** at 0–1 years of tenure
-  and falls steadily to 8.1% after 10+ years.
-- **Pay matters at the bottom:** the lowest income quartile leaves at **29.3%**,
-  vs. ~10% in the top half. Leavers' median monthly income is 3,202 vs. 5,204
-  for stayers, and they are younger (median age 32 vs. 36).
+- **Hora extra é o sinal categórico mais forte:** quem faz hora extra sai a **30,5%**, cerca de **3×** a taxa de quem não faz (10,4%).
+- **Representantes de vendas são o cargo de maior risco (39,8%)**, seguidos por técnicos de laboratório (23,9%) e RH (23,1%). Diretores de pesquisa (2,5%) e gerentes (4,9%) raramente saem. Vendas é o departamento com maior turnover (20,6% vs. 13,8% em P&D).
+- **O primeiro ano é crítico:** turnover de **34,9%** com 0–1 ano de empresa, caindo para 8,1% após 10+ anos.
+- **Salário pesa na base:** o quartil salarial mais baixo sai a **29,3%**, contra ~10% na metade superior. A renda mensal mediana de quem sai é 3.202 contra 5.204 de quem fica, e são mais jovens (idade mediana 32 vs. 36).
 
-![Income, tenure and age by attrition](images/income_tenure_age_by_attrition.png)
+![Renda, tempo de empresa e idade por turnover](images/income_tenure_age_by_attrition.png)
 
-- **Satisfaction and equity protect:** low job satisfaction (level 1) leaves at
-  22.8% vs. 11.3% at level 4; employees with **no stock options** leave at
-  24.4% vs. 9.4% with stock option level 1.
-- Frequent business travel (24.9%) and single marital status (25.5%) correlate
-  with higher attrition — correlations to interpret carefully, never levers
-  for HR action (see Limitations & ethics).
+- **Satisfação e participação protegem:** satisfação baixa (nível 1) sai a 22,8% contra 11,3% no nível 4; quem **não tem stock options** sai a 24,4% contra 9,4% com nível 1.
+- Viagens frequentes a trabalho (24,9%) e estado civil solteiro (25,5%) correlacionam com maior saída — correlações para interpretar com cuidado, nunca alavancas de ação do RH (veja Limitações e ética).
 
-## Modeling approach
+## Abordagem de modelagem
 
-- **Cleaning:** dropped constant/identifier columns (`EmployeeCount`,
-  `EmployeeNumber`, `Over18`, `StandardHours`); no missing values or duplicates.
-- **Preprocessing pipeline** (fit on training data only, to avoid leakage):
-  median imputation + standard scaling for numeric features; most-frequent
-  imputation + one-hot encoding for categoricals.
-- **Split:** stratified 80/20 train/test (1,176 / 294 rows; 47 leavers in test),
-  preserving the 16.1% positive rate.
-- **Models compared:** Logistic Regression (`class_weight="balanced"`),
-  Random Forest (`class_weight="balanced_subsample"`, 400 trees) and
-  HistGradientBoosting. Class weighting forces attention on the minority
-  "leaves" class — accuracy would be meaningless here (predicting "nobody
-  leaves" is already ~84% accurate).
-- **Evaluation:** 5-fold stratified cross-validation (ROC-AUC) on the training
-  set; ROC-AUC, PR-AUC, recall, precision, F1 and confusion matrix on the
-  held-out test set at threshold 0.5.
+- **Limpeza:** removidas colunas constantes/identificadoras (`EmployeeCount`, `EmployeeNumber`, `Over18`, `StandardHours`); sem valores faltantes nem duplicados.
+- **Pipeline de pré-processamento** (ajustado só nos dados de treino, para evitar vazamento): imputação pela mediana + padronização para numéricas; imputação pela moda + one-hot encoding para categóricas.
+- **Divisão:** treino/teste estratificada 80/20 (1.176 / 294 linhas; 47 saídas no teste), preservando os 16,1% de positivos.
+- **Modelos comparados:** Regressão Logística (`class_weight="balanced"`), Random Forest (`class_weight="balanced_subsample"`, 400 árvores) e HistGradientBoosting. O balanceamento de classes força atenção à classe minoritária "sai" — acurácia seria inútil aqui (prever "ninguém sai" já acerta ~84%).
+- **Avaliação:** validação cruzada estratificada de 5 folds (ROC-AUC) no treino; ROC-AUC, PR-AUC, recall, precisão, F1 e matriz de confusão no teste, com limiar 0,5.
 
-## Results
+## Resultados
 
-| Model | CV ROC-AUC (train) | Test ROC-AUC | PR-AUC | Recall | Precision | F1 |
+| Modelo | ROC-AUC CV (treino) | ROC-AUC teste | PR-AUC | Recall | Precisão | F1 |
 |---|---|---|---|---|---|---|
-| **Logistic Regression** | **0.827 ± 0.028** | **0.803** | **0.561** | **0.638** | 0.349 | **0.451** |
-| Random Forest | 0.807 ± 0.030 | 0.788 | 0.437 | 0.106 | 0.625 | 0.182 |
-| HistGradientBoosting | 0.803 ± 0.029 | 0.775 | 0.492 | 0.213 | 0.714 | 0.328 |
+| **Regressão Logística** | **0,827 ± 0,028** | **0,803** | **0,561** | **0,638** | 0,349 | **0,451** |
+| Random Forest | 0,807 ± 0,030 | 0,788 | 0,437 | 0,106 | 0,625 | 0,182 |
+| HistGradientBoosting | 0,803 ± 0,029 | 0,775 | 0,492 | 0,213 | 0,714 | 0,328 |
 
-![ROC curves](images/roc_curves.png)
+![Curvas ROC](images/roc_curves.png)
 
-**Logistic Regression wins** on ranking quality and, thanks to class weighting,
-catches **63.8% of actual leavers** (30 of 47) at threshold 0.5, with 56 false
-alarms among 247 stayers. The tree models rank reasonably but are conservative
-at 0.5 (Random Forest flags only 5 of 47 leavers). For an HR early-warning use
-case, **recall matters most** — missing a future leaver costs far more than a
-false alarm that triggers a retention conversation — so the balanced logistic
-regression is the practical choice, with the threshold tuned to HR's capacity
-to act.
+A **Regressão Logística vence** no ranqueamento e, graças ao balanceamento, captura **63,8% das saídas reais** (30 de 47) no limiar 0,5, com 56 alarmes falsos entre 247 que ficaram. Os modelos de árvore ranqueiam bem, mas são conservadores no 0,5 (Random Forest sinaliza só 5 de 47). Para alerta precoce no RH, **recall importa mais** — perder um futuro desligamento custa muito mais que um alarme falso que gera uma conversa de retenção — então a regressão logística balanceada é a escolha prática, com o limiar ajustado à capacidade de ação do RH.
 
-![Confusion matrix](images/confusion_matrix.png)
+![Matriz de confusão](images/confusion_matrix.png)
 
-## Top drivers of attrition
+## Principais fatores do turnover
 
-![Feature importance](images/feature_importance.png)
+![Importância das variáveis](images/feature_importance.png)
 
-Random Forest importance and logistic-regression coefficients agree:
-**monthly income, age, total working years, tenure at the company, overtime,
-stock options, distance from home and job role** dominate. Directionally,
-Laboratory Technician / Sales Representative roles, frequent travel and
-overtime push risk up; senior research roles, no overtime, more experience
-and higher satisfaction pull it down. (A few numeric coefficients flip sign
-versus raw EDA due to collinearity — interpret individual coefficients
-cautiously.)
+Importância do Random Forest e coeficientes da regressão concordam: **renda mensal, idade, anos totais de trabalho, tempo de empresa, hora extra, stock options, distância de casa e cargo** dominam. Na direção: cargos de técnico de laboratório/representante de vendas, viagens frequentes e hora extra puxam o risco para cima; cargos seniores de pesquisa, sem hora extra, mais experiência e maior satisfação puxam para baixo. (Alguns coeficientes numéricos invertem o sinal vs. EDA por colinearidade — interprete coeficientes individuais com cautela.)
 
-## HR recommendations
+## Recomendações para o RH
 
-1. **Fix overtime first.** 30.5% attrition among overtime workers is a
-   workload/staffing problem before it is a prediction problem: cap sustained
-   overtime and rebalance or hire in Sales and Lab Technician teams.
-2. **Protect the first two years.** With 34.9% attrition in year one, invest in
-   structured onboarding, a buddy/mentor, 30-60-90 day check-ins and an early
-   career-path conversation.
-3. **Review pay bands at the bottom.** The lowest income quartile (29.3%
-   attrition) — especially Sales Representatives (39.8%) — is cheaper to
-   market-adjust than to perpetually backfill.
-4. **Use retention instruments.** Even small stock-option grants (24.4% → 9.4%
-   attrition) create a concrete reason to stay.
-5. **Act on satisfaction signals.** Pulse surveys plus manager follow-up turn
-   model flags into supportive conversations about workload and development.
-6. **Use the model as an early-warning list, not a label.** Flagged employees
-   should receive support, never penalties; retrain periodically and audit
-   predictions for fairness.
+1. **Corrija a hora extra primeiro.** 30,5% de turnover entre quem faz hora extra é problema de carga/quadro antes de ser problema de previsão: limite hora extra sustentada e rebalanceie ou contrate em Vendas e Laboratório.
+2. **Proteja os dois primeiros anos.** Com 34,9% de saída no ano um, invista em integração estruturada, mentor, check-ins de 30-60-90 dias e conversa precoce de plano de carreira.
+3. **Revise as faixas salariais da base.** O quartil mais baixo (29,3%) — especialmente representantes de vendas (39,8%) — é mais barato ajustar ao mercado do que repor sem parar.
+4. **Use instrumentos de retenção.** Mesmo pequenas concessões de stock options (24,4% → 9,4%) criam um motivo concreto para ficar.
+5. **Aja nos sinais de satisfação.** Pesquisas de clima + acompanhamento do gestor transformam sinalizações do modelo em conversas de apoio sobre carga e desenvolvimento.
+6. **Use o modelo como lista de alerta precoce, não como rótulo.** Quem for sinalizado deve receber apoio, nunca punição; retreine periodicamente e audite justiça das previsões.
 
-## How to run
+## Como executar
 
 ```bash
 git clone https://github.com/Fabiano0306/employee-attrition-prediction.git
@@ -137,48 +84,40 @@ cd employee-attrition-prediction
 python -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
 
-# Train all models and print metrics (downloads the dataset on first run)
+# Treina todos os modelos e imprime as métricas (baixa o dataset na 1ª execução)
 python src/train.py
 
-# Or explore the full analysis
+# Ou explore a análise completa
 jupyter notebook notebooks/01_eda_and_modeling.ipynb
 ```
 
-## Repository structure
+## Estrutura do repositório
 
 ```
 employee-attrition-prediction/
-├── README.md
+├── README.md          # esta página (português)
+├── README.en.md       # English version
 ├── requirements.txt
 ├── data/
-│   └── SOURCE.md                  # dataset origin (CSV downloaded at runtime)
+│   └── SOURCE.md                  # origem do dataset (CSV baixado em execução)
 ├── notebooks/
-│   └── 01_eda_and_modeling.ipynb  # EDA + modeling, fully executed
+│   └── 01_eda_and_modeling.ipynb  # EDA + modelagem, executado
 ├── src/
-│   └── train.py                   # reproducible training + metrics
-└── images/                        # charts used in this README
+│   └── train.py                   # treino reproduzível + métricas
+└── images/                        # gráficos usados neste README
 ```
 
-## Limitations & ethics
+## Limitações e ética
 
-- The data is a **fictional IBM sample**; results demonstrate method, not any
-  real workforce, and should not be quoted as labor-market facts.
-- There is **no time dimension**: the model predicts "ever left", not "leaves
-  within the next 6 months", which is what an operational HR system needs.
-- **Correlation is not causation.** Variables like marital status or age must
-  never drive decisions about individuals; a production model should exclude
-  protected attributes, be audited for fairness across groups, and be used
-  only to *offer support* (workload review, development, pay equity checks) —
-  never for punitive or discriminatory action.
-- With 237 positive cases, metrics carry variance; cross-validation and a
-  held-out test set are used, but small differences between models should not
-  be over-interpreted.
+- Os dados são uma **amostra fictícia da IBM**; os resultados demonstram método, não uma força de trabalho real, e não devem ser citados como fatos do mercado de trabalho.
+- **Não há dimensão temporal**: o modelo prevê "saiu em algum momento", não "sai nos próximos 6 meses", que é o que um sistema operacional de RH precisa.
+- **Correlação não é causalidade.** Variáveis como estado civil ou idade nunca devem orientar decisões sobre indivíduos; um modelo em produção deve excluir atributos protegidos, ser auditado por justiça entre grupos e servir só para *oferecer apoio* (revisão de carga, desenvolvimento, equidade salarial) — nunca para ação punitiva ou discriminatória.
+- Com 237 casos positivos, as métricas têm variância; usa-se validação cruzada e teste separado, mas diferenças pequenas entre modelos não devem ser superinterpretadas.
 
-## Author
+## Autor
 
-**Fabiano Costa** — aspiring data scientist (postgraduate student in Data
-Science & AI) with an HR/management background, based in Taubaté/SP, Brazil.
-Creator of [LembreiPaguei](https://lembretedecontas.com.br).
+**Fabiano Costa** — cientista de dados em formação (pós-graduando em Ciência de Dados & IA) com background em RH/gestão, em Taubaté/SP. Criador do [LembreiPaguei](https://lembretedecontas.com.br).
 
 [LinkedIn](https://www.linkedin.com/in/fabiano-costa-dev) ·
-[GitHub](https://github.com/Fabiano0306)
+[GitHub](https://github.com/Fabiano0306) ·
+[Portfólio](https://fabianocostadev2026.netlify.app)
